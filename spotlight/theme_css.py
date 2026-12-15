@@ -1,5 +1,7 @@
-"""The shared look for the GTK 4 widgets: ~/.cache/theme/gtk4.css (colours like @glass and @fg,
-sizes like var(--r-panel), the .card and menu styles), written by wal-theme.py from the wallpaper.
+"""Spotlight's copy of the dotfiles' shared look for GTK 4 widgets, used when the dotfiles aren't
+there. The colours (@glass, @fg...), sizes (var(--r-panel)...) and the .card and menu styles come
+from ~/.cache/theme/gtk4.css (the dotfiles write it from the wallpaper), else from
+default-theme.css next to this file.
 
     from theme_css import Theme
     self.theme = Theme(CSS)      # the widget's own CSS goes on top of the shared one
@@ -16,18 +18,14 @@ PATH = os.path.expanduser("~/.cache/theme/gtk4.css")
 
 
 def shared():
-    try:
-        with open(PATH) as f:
-            return f.read()
-    except OSError:      # not generated yet: wal-theme.py's defaults, roughly
-        return ("@define-color fg #d8d4cc; @define-color bg #0a0d10; @define-color glass rgba(10,13,16,0.35);"
-                "@define-color solid rgba(10,13,16,0.92); @define-color fill rgba(216,212,204,0.05);"
-                "@define-color border rgba(216,212,204,0.2); @define-color line rgba(216,212,204,0.08);"
-                "@define-color hover rgba(216,212,204,0.06); @define-color selected rgba(216,212,204,0.12);"
-                "@define-color text2 rgba(216,212,204,0.6); @define-color text3 rgba(216,212,204,0.42);"
-                "@define-color amber #f0aa50; @define-color red #ed5f6e;"
-                "@define-color foreground #d8d4cc; @define-color background #0a0d10;"
-                ":root { --r-panel: 18px; --r-card: 12px; --r-chip: 8px; --size-small: 11px; --size-body: 13px; }")
+    """The desktop's shared theme when it has one; Spotlight's own default-theme.css otherwise."""
+    for path in (PATH, os.path.join(os.path.dirname(os.path.realpath(__file__)), "default-theme.css")):
+        try:
+            with open(path) as f:
+                return f.read()
+        except OSError:
+            pass
+    return ""
 
 
 class Theme:

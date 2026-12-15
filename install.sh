@@ -8,7 +8,7 @@
 #   ./install.sh --enable    ...and start it now and with every graphical session
 #   ./install.sh --uninstall stop it and remove the links (pins and history stay)
 #
-# Then bind a key to it, e.g. in hyprland.conf:  bind = SUPER, SPACE, exec, ~/.local/bin/spotlight
+# Then bind a key to it and add its layer rules: see the README (Then, in Hyprland).
 set -euo pipefail
 
 HERE="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
@@ -35,13 +35,15 @@ check_deps() {
         || missing+=(python-gobject gtk4)
     [ -e /usr/lib/libgtk4-layer-shell.so ] || missing+=(gtk4-layer-shell)
     command -v hyprctl >/dev/null || missing+=(hyprland)
+    command -v fd >/dev/null || missing+=(fd)
     if [ ${#missing[@]} -gt 0 ]; then
         say "Missing packages. Install them, then run this again:"
         say "  sudo pacman -S --needed ${missing[*]}"
         exit 1
     fi
+    fc-list 2>/dev/null | grep -qi tabler || say "the icons need the Tabler font: yay -S ttf-tabler-icons"
     local opt
-    for opt in qalc:calculator fd:"file search" kitty:"! shell commands" wl-copy:copying \
+    for opt in qalc:calculator kitty:"! shell commands" wl-copy:copying \
                pdftoppm:"PDF previews" ffmpeg:"video previews" magick:"image previews" git:projects ssh:"SSH mode"; do
         command -v "${opt%%:*}" >/dev/null || say "optional: ${opt%%:*} isn't installed (${opt#*:})"
     done

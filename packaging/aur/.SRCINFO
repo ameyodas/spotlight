@@ -1,0 +1,33 @@
+pkgbase = hypr-spotlight-git
+	pkgdesc = One search box for Hyprland: apps, files, actions, calculator, shell, SSH, projects, web answers (GTK 4)
+	pkgver = 1.0.0
+	pkgrel = 1
+	url = https://github.com/ameyodas/spotlight
+	install = spotlight.install
+	arch = any
+	license = MIT
+	makedepends = git
+	depends = python
+	depends = python-gobject
+	depends = gtk4
+	depends = gtk4-layer-shell
+	depends = hyprland
+	depends = fd
+	depends = ttf-tabler-icons
+	optdepends = libqalculate: the = calculator
+	optdepends = kitty: ! shell commands, terminals for projects and SSH
+	optdepends = wl-clipboard: copying
+	optdepends = libnotify: notifications
+	optdepends = poppler: PDF previews
+	optdepends = ffmpeg: video previews
+	optdepends = imagemagick: image previews
+	optdepends = git: projects (#)
+	optdepends = openssh: SSH mode
+	optdepends = rofi: extra SSH prompts (host keys, passphrases)
+	provides = hypr-spotlight
+	conflicts = hypr-spotlight
+	conflicts = spotlight
+	source = spotlight::git+https://github.com/ameyodas/spotlight.git
+	sha256sums = SKIP
+
+pkgname = hypr-spotlight-git

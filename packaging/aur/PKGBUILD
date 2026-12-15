@@ -1,0 +1,45 @@
+# Maintainer: Ameyo Das
+pkgname=hypr-spotlight-git
+_name=spotlight
+pkgver=1.0.0
+pkgrel=1
+pkgdesc="One search box for Hyprland: apps, files, actions, calculator, shell, SSH, projects, web answers (GTK 4)"
+arch=(any)
+url="https://github.com/ameyodas/spotlight"
+license=(MIT)
+depends=(python python-gobject gtk4 gtk4-layer-shell hyprland fd ttf-tabler-icons)
+optdepends=('libqalculate: the = calculator'
+            'kitty: ! shell commands, terminals for projects and SSH'
+            'wl-clipboard: copying'
+            'libnotify: notifications'
+            'poppler: PDF previews'
+            'ffmpeg: video previews'
+            'imagemagick: image previews'
+            'git: projects (#)'
+            'openssh: SSH mode'
+            'rofi: extra SSH prompts (host keys, passphrases)')
+makedepends=(git)
+provides=(hypr-spotlight)
+conflicts=(hypr-spotlight spotlight)     # spotlight: an unrelated wallpaper tool with the same command
+install=spotlight.install
+source=("$_name::git+$url.git")
+sha256sums=('SKIP')
+
+pkgver() {
+    cd "$_name"
+    git describe --long --tags --abbrev=7 | sed 's/^v//; s/\([^-]*-g\)/r\1/; s/-/./g'
+}
+
+package() {
+    cd "$_name"
+    local lib="$pkgdir/usr/lib/$_name"
+    install -Dm644 -t "$lib" spotlight/*.py spotlight/default-theme.css
+    install -Dm755 -t "$lib" spotlight/spotlight.py spotlight/ssh-askpass.sh
+    python -m compileall -q -d "/usr/lib/$_name" "$lib"
+    install -d "$pkgdir/usr/bin"
+    ln -s "/usr/lib/$_name/spotlight.py" "$pkgdir/usr/bin/spotlight"
+    sed 's|%h/.local/bin/spotlight|/usr/bin/spotlight|; /^# ~\/.local\/bin/d' systemd/spotlight.service \
+        | install -Dm644 /dev/stdin "$pkgdir/usr/lib/systemd/user/spotlight.service"
+    install -Dm644 -t "$pkgdir/usr/share/doc/$pkgname" README.md config.example.toml
+    install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

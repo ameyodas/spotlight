@@ -1,0 +1,43 @@
+# Spotlight's settings. Copy to ~/.config/spotlight/config.toml and change what you like;
+# every key is optional, and these are the defaults. Restart it after a change:
+#   systemctl --user restart spotlight
+
+# The card's size (the list and preview pane; at least 600 x 300)
+# width = 860
+# height = 460
+
+# Close by itself after this many seconds with no input (it never keeps the keyboard)
+# close_after = 60
+
+# Projects open in this editor (Enter). Default: the first installed of
+# code, codium, zed, windsurf, cursor, subl
+# editor = "code"
+
+# "Show in folder" and SSH "Browse files" use this. Default: the first installed of
+# dolphin, nautilus, thunar, nemo (else xdg-open)
+# file_manager = "dolphin"
+
+[files]
+# Folders searched for files: in your home unless they start with / (or ~/)
+# dirs = ["Desktop", "Documents", "Downloads", "Pictures", "Videos", "Music", "dev"]
+# How many levels deep
+# depth = 4
+# Re-index as soon as something is added, removed or renamed there (otherwise: every 10 minutes)
+# watch = true
+
+[projects]
+# Your git repos ("#") are found under this folder, up to four levels deep
+# root = "~/dev"
+
+[sites]
+# "@key search" searches a site. Add your own, change one, or drop one with = false.
+# {} is where the search goes; icon is a Tabler icon code point (optional).
+# yt = { name = "YouTube", url = "https://www.youtube.com/results?search_query={}" }
+# npm = { name = "npm", url = "https://www.npmjs.com/search?q={}", icon = 0xec1c }
+# aur = false
+
+# Where your desktop's own pieces are (see the README). Environment variables win:
+# SPOTLIGHT_THEME_DIR, SPOTLIGHT_ACTIONS.
+# theme_dir = "~/.config/hypr/scripts"            # theme_css.py and layer_shell.py
+# actions = "~/.config/rofi/scripts/palette.py"   # the command palette behind ">"
+# ask_claude = "~/.config/hypr/scripts/ask-claude.py"

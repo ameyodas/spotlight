@@ -1,10 +1,10 @@
-"""Git projects under ~/dev, for Spotlight's Projects mode (type "#", spotlight.py)."""
+"""Git projects under ~/dev (`[projects] root` in the config), for Spotlight's Projects mode (type "#")."""
 import os
 import subprocess
 import time
 
 HOME = os.path.expanduser("~")
-ROOT = os.path.realpath(os.path.join(HOME, "dev"))
+from config import PROJECTS_ROOT as ROOT  # noqa: E402   ~/dev unless the config says otherwise
 
 
 def scan(limit=None):

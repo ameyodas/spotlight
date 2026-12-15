@@ -1,0 +1,9 @@
+post_install() {
+    echo "  Start it with your session:  systemctl --user enable --now spotlight"
+    echo "  Bind a key, e.g. in hyprland.conf:  bind = SUPER, SPACE, exec, spotlight"
+    echo "  Settings: /usr/share/doc/hypr-spotlight-git/config.example.toml -> ~/.config/spotlight/config.toml"
+}
+
+post_upgrade() {
+    echo "  Restart it to use the new version:  systemctl --user restart spotlight"
+}

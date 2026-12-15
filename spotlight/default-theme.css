@@ -1,0 +1,56 @@
+/* Spotlight's look when your desktop has no shared theme (~/.cache/theme/gtk4.css, which the
+   dotfiles write from the wallpaper). The glass is fairly solid so the card reads without a blur
+   rule; with one (README: Hyprland rules) you can make it clearer: copy this file there and edit. */
+@define-color bg #0a0d10;
+@define-color fg #f5f4f2;
+@define-color glass rgba(14, 16, 20, 0.82);
+@define-color solid rgba(10, 13, 16, 0.92);
+@define-color fill rgba(245, 244, 242, 0.05);
+@define-color border rgba(245, 244, 242, 0.24);
+@define-color line rgba(245, 244, 242, 0.08);
+@define-color hover rgba(245, 244, 242, 0.06);
+@define-color selected rgba(245, 244, 242, 0.12);
+@define-color text2 rgba(245, 244, 242, 0.62);
+@define-color text3 rgba(245, 244, 242, 0.48);
+@define-color sheen rgba(255, 255, 255, 0.06);
+@define-color clear rgba(255, 255, 255, 0);
+@define-color amber #f0aa50;
+@define-color red #ed5f6e;
+@define-color foreground #f5f4f2;
+@define-color background #0a0d10;
+
+:root {
+  --r-panel: 18px;
+  --r-card: 12px;
+  --r-chip: 8px;
+  --size-small: 11px;
+  --size-body: 13px;
+  --size-row: 11pt;
+  --size-search: 12pt;
+}
+/* the card every layer widget draws (Spotlight, characters, clipboard...) */
+.card {
+  background-color: @glass; border: 1px solid @border; border-radius: var(--r-panel);
+  background-image: linear-gradient(to bottom, @sheen, @clear 120px);   /* a band, whatever the card's height */
+  color: @fg; font-family: "SF Pro Text", "Inter", "Cantarell", sans-serif;
+}
+popover.menu > contents {
+  background-color: @solid; border: 1px solid @border; border-radius: var(--r-card);
+  padding: 5px; box-shadow: none; color: @fg;
+}
+popover.menu > arrow { background: none; border: none; }
+/* a right-click menu's rows (theme_css.popover_menu) */
+popover.menu button.item {
+  min-height: 0; padding: 6px 10px; border-radius: var(--r-chip); border: none; box-shadow: none;
+  outline: none; background: none; color: @fg; font-size: var(--size-body); font-weight: 400;
+}
+popover.menu button.item:hover, popover.menu button.item:focus { background: @hover; }
+popover.menu .item-icon { font-family: "tabler-icons"; font-size: 15.6px; color: @fg; }
+popover.menu .item-icon.danger { color: @red; }
+popover.menu .item-meta { color: @text3; font-size: var(--size-small); }
+/* a window made a card (theme_css.LayerCard): the frame draws, the window doesn't */
+window.layer-card, window.layer-card.background { background: none; box-shadow: none; border: none; }
+scrolledwindow.card-fit, scrolledwindow.card-fit > viewport { background: none; }   /* only the glass behind */
+.card-catcher { background-color: rgba(0, 0, 0, 0.01); }
+/* key hints under a card: "Enter open  ·  Esc close" */
+.keys { color: @text3; font-size: var(--size-small); }
