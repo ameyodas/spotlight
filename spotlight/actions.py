@@ -1,5 +1,5 @@
 """The Actions list (">", Settings…, the cat's list) comes from a command palette script when
-there is one: rofi/scripts/palette.py in the dotfiles, or `actions` in the config
+there is one: desk/menus/palette.py in the dotfiles, or `actions` in the config
 (SPOTLIGHT_ACTIONS). Without it there are no actions; everything else works."""
 import os
 import sys

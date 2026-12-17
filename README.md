@@ -122,10 +122,10 @@ when they're there:
 
 | What | Where it looks | Without it |
 |---|---|---|
-| The shared card look (wallpaper colours, sizes) | `~/.cache/theme/gtk4.css`, and `theme_css.py` in `theme_dir` | `default-theme.css` here |
-| Actions (`>`, Settings…, the cat's list) | `actions` = `~/.config/rofi/scripts/palette.py` | no `>` mode |
-| Ask Claude (`?`, Shift+Enter on the web row) | `ask-claude.service`, `ask_claude` = `~/.config/hypr/scripts/ask-claude.py` | no `?` mode |
-| Styled SSH prompts | `~/.config/rofi/scripts/menu-lib.sh` (or `$SPOTLIGHT_MENU_LIB`) | plain rofi |
+| The shared card look (wallpaper colours, sizes) | `~/.cache/theme/gtk4.css`, and `theme_css.py` in `theme_dir` (`~/.local/share/desk/lib`) | `default-theme.css` here |
+| Actions (`>`, Settings…, the cat's list) | `actions` = `~/.local/share/desk/menus/palette.py` | no `>` mode |
+| Ask Claude (`?`, Shift+Enter on the web row) | `ask-claude.service`, `ask_claude` = `~/.local/share/desk/apps/ask-claude.py` | no `?` mode |
+| Styled SSH prompts | `~/.local/share/desk/lib/menu-lib.sh` (or `$SPOTLIGHT_MENU_LIB`) | plain rofi |
 
 The dotfiles' `setup.sh` clones this repo and runs `install.sh`.
 

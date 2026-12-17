@@ -38,6 +38,6 @@
 
 # Where your desktop's own pieces are (see the README). Environment variables win:
 # SPOTLIGHT_THEME_DIR, SPOTLIGHT_ACTIONS.
-# theme_dir = "~/.config/hypr/scripts"            # theme_css.py and layer_shell.py
-# actions = "~/.config/rofi/scripts/palette.py"   # the command palette behind ">"
-# ask_claude = "~/.config/hypr/scripts/ask-claude.py"
+# theme_dir = "~/.local/share/desk/lib"          # theme_css.py and layer_shell.py
+# actions = "~/.local/share/desk/menus/palette.py"   # the command palette behind ">"
+# ask_claude = "~/.local/share/desk/apps/ask-claude.py"
