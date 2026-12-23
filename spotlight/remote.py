@@ -11,8 +11,10 @@ from gi.repository import GLib
 import ssh_hosts
 from apps_lib import hypr_exec
 from projects_lib import ago, scan as scan_projects
-from config import ASKPASS, FILE_MANAGER, HOME
+from config import ASKPASS, EDITOR, FILE_MANAGER, HOME
 from common import G, R, copy, match, notify
+
+TERMINALS = re.compile(r"kitty|wezterm|ghostty|alacritty|foot|konsole|terminal|termite|urxvt|xterm")
 
 
 class RemoteMixin:
@@ -34,7 +36,7 @@ class RemoteMixin:
         return False
 
     def refresh_hosts(self):
-        self.hosts, self.host_on = ssh_hosts.hosts(), ssh_hosts.status()
+        self.hosts, self.host_on, self.ssh_live = ssh_hosts.hosts(), ssh_hosts.status(), ssh_hosts.sessions()
         if time.time() - self.hosts_at < 60:
             return
         self.hosts_at = time.time()
@@ -54,22 +56,41 @@ class RemoteMixin:
                     self.list.select_row(row)
         return False
 
-    def project_row(self, pr, score=0.0):
-        path, t, branch, changed = pr
-        meta = " · ".join(x for x in (branch, ago(t) if t else "") if x)
-        return R("project", os.path.basename(path), meta, G["repo"], key="project:" + path, data=pr, score=score)
+    def project_row(self, p, score=0.0):
+        r = R("project", p.name, ago(p.when) if p.when else "", G.get(p.icon, G["repo"]), key="project:" + p.path,
+              data=p, score=score)
+        r.pre = p.group + "/" if p.group else ""
+        r.tags = [t for t in (
+            (G["branch"], p.side_branch, "") if p.side_branch else None,
+            (G["ahead"], str(p.ahead), "push") if p.ahead else None,        # commits not pushed yet
+            (G["behind"], str(p.behind), "") if p.behind else None,         # commits to pull
+            (G["diff"], str(p.changed), "changed") if p.changed else None) if t]
+        return r
 
     def project_rows(self, q):
-        rows = [self.project_row(pr, match(q, os.path.basename(pr[0])) if q else 0) for pr in self.projects]
+        """# mode: every project, or those whose name, folder or stack ("react", "rust") matches."""
+        def score(p):
+            return max(match(q, p.name), 0.8 * match(q, p.group), *(0.7 * match(q, s) for s in p.stack))
+        rows = [self.project_row(p, score(p) if q else 0) for p in self.projects]
         if q:
             rows = sorted((r for r in rows if r.score), key=lambda r: -r.score)
         return rows or ["Looking for git repos under ~/dev…" if not self.projects else "No project matches"]
 
     def host_row(self, h, score=0.0):
-        when = ago(h["when"]) + " ago" if h["when"] else ""
-        meta = " · ".join(x for x in ((h["detail"] if h["saved"] else ""), when) if x)
-        r = R("host", h["label"], meta, G["server"] if h["saved"] else G["history"], key="host:" + h["key"],
+        """A saved host by its name; one from the history as user@ (dim) and its short name; tags for
+        an open session, a port other than 22, a jump host and the port forwards running to it."""
+        user, _, host = h["dest"].rpartition("@")
+        new = h["detail"] == "a new connection"
+        meta = "new" if new else ago(h["when"]) + " ago" if h["when"] else ""
+        r = R("host", h["label"] if h["saved"] else ssh_hosts.short(host), meta, G["host"], key="host:" + h["key"],
               data=h, score=score)
+        r.pre = "" if h["saved"] or not user else user + "@"
+        fwds = sum(1 for _, _, dest in ssh_hosts.forwards() if dest == h["dest"])
+        r.tags = [t for t in (
+            (G["live"], "open", "live") if self.ssh_live.get(h["key"]) else None,
+            ("", ":" + h["port"], "") if h["port"] not in ("", "22") and not h["saved"] else None,
+            (G["jump"], "jump", "") if h["key"] in self.host_on and self.host_on[h["key"]] is None else None,
+            (G["fwd"], str(fwds), "") if fwds else None) if t]
         r.dot = self.host_on.get(h["key"])
         return r
 
@@ -139,6 +160,42 @@ class RemoteMixin:
     @staticmethod
     def ssh_args(h):
         return (["-p", h["port"]] if h["port"] else []) + [h["dest"]]
+
+    def ssh_window(self, h):
+        """The terminal window an open ssh login to h is in (up its parents), or None."""
+        self.read_windows()
+        by_pid = {c["pid"]: c for cls, cs in self.windows.items() if TERMINALS.search(cls) for c in cs}
+        for pid in ssh_hosts.sessions().get(h["key"], []):
+            while pid > 1:
+                if pid in by_pid:
+                    return by_pid[pid]
+                try:
+                    pid = int(open(f"/proc/{pid}/stat").read().rsplit(")", 1)[1].split()[1])
+                except (OSError, ValueError, IndexError):
+                    break
+        return None
+
+    def ssh_remote_editor(self, h):
+        """The editor's own SSH remote (VS Code, Windsurf, Cursor...): a new window on the host."""
+        hypr_exec([EDITOR, "--new-window", "--remote", "ssh-remote+" + h["dest"]])
+
+    def ssh_save(self, h):
+        """A host from the history into ~/.ssh/config, under a name you can change right there."""
+        alias = ssh_hosts.suggest_alias(h)
+        line = ssh_hosts.save(h, alias)
+        hypr_exec(["kitty", "--title", "ssh config", "nvim", f"+{line}", f"{HOME}/.ssh/config"])
+        notify(f"Saved as {alias}", "Rename it on its Host line if you like", "network-server")
+
+    def ssh_forget(self, h):
+        threading.Thread(target=lambda: (ssh_hosts.forget(h), GLib.idle_add(self.after_forget, h)),
+                         daemon=True).start()
+
+    def after_forget(self, h):
+        notify("Forgot " + h["label"], "Taken out of your SSH history and fish's", "edit-delete")
+        self.hosts = ssh_hosts.hosts()
+        if self.win.get_visible():
+            self.search()
+        return False
 
     def ssh_connect(self, h):
         ssh_hosts.remember(h["dest"], h["port"])

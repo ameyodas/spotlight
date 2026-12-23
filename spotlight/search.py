@@ -16,6 +16,7 @@ from theme_css import key_hints
 from actions import HAS_ACTIONS, palette
 from config import HAS_ASK, CHIPS, EDITOR_NAME, PLACEHOLDER, SITES, STATE
 from common import G, R, file_kind, load_json, match, save_json, tilde
+from projects_lib import Project
 
 
 class SearchMixin:
@@ -84,7 +85,7 @@ class SearchMixin:
         c = self.state["count"].setdefault(r.key, {"n": 0, "t": 0})
         c["n"] += 1
         c["t"] = time.time()
-        data = r.data.id if r.kind == "app" else r.data[0] if r.kind == "project" else \
+        data = r.data.id if r.kind == "app" else r.data.path if r.kind == "project" else \
             r.data["key"] if r.kind == "host" else r.data
         entry = {"kind": r.kind, "key": r.key, "data": data}
         self.state["recent"] = [entry] + [e for e in self.state["recent"] if e["key"] != r.key][:29]
@@ -193,7 +194,7 @@ class SearchMixin:
         for e in self.state["recent"]:
             kind, data = e["kind"], e["data"]
             if kind == "project" and os.path.isdir(data):
-                rows.append(self.project_row(next((p for p in self.projects if p[0] == data), (data, 0, "", 0))))
+                rows.append(self.project_row(next((p for p in self.projects if p.path == data), Project(data))))
             elif kind == "host" and (h := next((h for h in self.hosts if h["key"] == data), None)):
                 rows.append(self.host_row(h))
             elif kind == "app" and data in by_id:
@@ -248,8 +249,8 @@ class SearchMixin:
                     files.append((sc - path.count("/") * 0.8 + self.boost("file:" + path), path))
             files.sort(key=lambda f: -f[0])
             files = [self.file_row(p, sc * 0.85) for sc, p in files[:6]]
-        projs = [self.project_row(pr, sc * 0.9 + self.boost("project:" + pr[0])) for pr in self.projects
-                 if (sc := match(q, os.path.basename(pr[0]))) >= 58]
+        projs = [self.project_row(p, sc * 0.9 + self.boost("project:" + p.path)) for p in self.projects
+                 if (sc := match(q, p.name)) >= 58]
         hosts = [self.host_row(h, sc * 0.85 + self.boost("host:" + h["key"])) for h in self.hosts
                  if (sc := max(match(q, h["label"]), match(q, h["detail"]))) >= 58]
         groups = [("Apps", sorted(apps, key=lambda r: -r.score)[:6]),

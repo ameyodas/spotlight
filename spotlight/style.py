@@ -24,7 +24,10 @@ list.results > row.result:selected { background: @selected; color: @fg; }
 .dot { font-size: 9px; margin-left: 2px; }
 .dot.on { color: #6ec882; }
 .dot.off { color: @text3; }
-.changed { color: @amber; font-size: var(--size-small); }
+.tag { color: @text3; font-size: var(--size-small); font-feature-settings: "tnum"; margin-left: 2px; }
+.tag-glyph { font-family: "tabler-icons"; font-size: 12px; }
+.tag.changed { color: alpha(@amber, 0.85); }
+.tag.push { color: @text2; }
 .pins { padding: 8px 12px 6px 12px; }
 button.pin { min-height: 0; min-width: 0; padding: 8px; border-radius: var(--r-card); border: none;
              box-shadow: none; outline: none; background: none; }

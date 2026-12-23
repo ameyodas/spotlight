@@ -13,7 +13,14 @@ G = {k: chr(v) for k, v in dict(
     photo=0xeb0a, movie=0xeafa, music=0xeafc, pdf=0xfb10, zip=0xed4e, sheet=0xeba1, code=0xea77,
     text=0xeaa2, window=0xefe6, copy=0xea7a, external=0xea99, open=0xfaf7, x=0xeb55, power=0xeb0d,
     history=0xebea, play=0xed46, trash=0xeb41, at=0xea2b, lucky=0xeb78, find=0xfdaa, clear=0xee41,
-    pin=0xec9c, unpin=0xed5f, repo=0xf90f, server=0xeb1f, key=0xeac7, fwd=0xea1f, edit=0xea98).items()}
+    pin=0xec9c, unpin=0xed5f, repo=0xebcc, server=0xeb1f, host=0xfc78, live=0xf00a, jump=0xeb17, save=0xeb62, key=0xeac7, fwd=0xea1f, edit=0xea98,
+    branch=0xeab2, ahead=0xea1d, behind=0xea1a, diff=0xecf1, git=0xef6f,
+    # what a project is built with (projects_lib.stack); Lua is a moon, Java a coffee, Ruby a diamond
+    python=0xed01, typescript=0xf5f1, javascript=0xef0c, react=0xf34c, nextjs=0xf0dd, vue=0xf0e0,
+    svelte=0xf0df, astro=0xfdb9, nuxt=0xf0de, angular=0xef6b, solid=0xf5ee, deno=0xf24f, django=0xf349,
+    rust=0xfa53, go=0xf78d, flutter=0xf395, kotlin=0xed6d, swift=0xfa55, cpp=0xf5fe, c=0xec52, csharp=0xf003,
+    php=0xef72, terraform=0xfa56, html=0xed6c, css=0xed6b, lua=0xeaf8, java=0xef0e, ruby=0xeb65,
+    shell=0xebef, notebook=0xeb96, latex=0xeeb2, database=0xea88, docs=0xea39, dotfiles=0xf9b0).items()}
 KINDS = [(("png", "jpg", "jpeg", "gif", "webp", "bmp", "avif", "heic", "svg"), "photo"),
          (("mp4", "mkv", "webm", "mov", "avi"), "movie"), (("mp3", "flac", "wav", "ogg", "m4a", "opus"), "music"),
          (("pdf",), "pdf"), (("zip", "tar", "gz", "xz", "zst", "7z", "rar"), "zip"),
@@ -120,10 +127,13 @@ def match(q, text):
 
 class R:
     """A result row."""
-    __slots__ = ("kind", "title", "meta", "glyph", "gicon", "key", "data", "score", "state", "danger", "dot")
+    __slots__ = ("kind", "title", "meta", "glyph", "gicon", "key", "data", "score", "state", "danger", "dot",
+                 "pre", "tags")
 
     def __init__(self, kind, title, meta="", glyph="", gicon=None, key="", data=None, score=0.0, state=None,
                  danger=False):
         self.kind, self.title, self.meta, self.glyph, self.gicon = kind, title, meta, glyph, gicon
         self.key, self.data, self.score, self.state, self.danger = key, data, score, state, danger
         self.dot = None                                   # an SSH host: True reachable, False not
+        self.pre = ""                                     # dim, before the title: a project's group ("work/")
+        self.tags = []                                    # small (glyph, text, css class) after the title

@@ -2,6 +2,8 @@
 import hashlib
 import json
 import os
+import re
+import socket
 import subprocess
 import threading
 import urllib.parse
@@ -94,18 +96,7 @@ class PreviewMixin:
         if k == "project":
             self.preview_project(r, token)
         elif k == "host":
-            h = r.data
-            self.pv_glyph(G["server"])
-            self.pv(h["label"], "pv-title")
-            if h["detail"]:
-                self.pv(h["detail"], "pv-sub")
-            state = {True: "Reachable now", False: "Not reachable now", None: "Behind a jump host (not checked)"}
-            self.pv(state[self.host_on.get(h["key"])] if h["key"] in self.host_on else
-                    "Not checked" if not h["when"] else "Checking…", "pv-sub")
-            self.pv(("Saved in ~/.ssh/config" if h["saved"] else "From your history") +
-                    (" · logs in with a key" if h["haskey"] else ""), "pv-cap")
-            if h["when"]:
-                self.pv(f"Last connected {ago(h['when'])} ago", "pv-cap")
+            self.preview_host(r, token)
         elif k == "forward":
             self.pv_glyph(G["fwd"])
             self.pv(r.title, "pv-title")
@@ -170,35 +161,102 @@ class PreviewMixin:
             self.pv(palette.CONFIRM.get(self.confirming[0], "") if self.confirming else "", "pv-sub")
         self.pv_options(r)
 
+    def preview_host(self, r, token):
+        """What ssh would do (ssh -G: no connection made): where it goes, as whom, with which key, through
+        what; whether it answers, whether you're logged in now, how often you've been."""
+        h = r.data
+        self.pv_glyph(G["host"])
+        self.pv(h["label"], "pv-title")
+        state = {True: "reachable now", False: "not reachable now", None: "behind a jump host"}
+        bits = [state[self.host_on[h["key"]]] if h["key"] in self.host_on else
+                "not checked" if not h["when"] else "checking…"]
+        if n := len(self.ssh_live.get(h["key"], [])):
+            bits.insert(0, "open in a window" if n == 1 else f"open in {n} windows")
+        self.pv(" · ".join(bits).capitalize(), "pv-sub")
+        grid = Gtk.Grid(column_spacing=12, row_spacing=3, margin_top=4)
+        self.content.append(grid)
+        if h["when"]:
+            n = h.get("count", 0)
+            self.pv(f"Connected {n} time{'s' if n != 1 else ''} · last {ago(h['when'])} ago" if n else
+                    f"Last connected {ago(h['when'])} ago", "pv-cap")
+        self.pv("Saved in ~/.ssh/config" if h["saved"] else "From your history", "pv-cap")
+
+        def work():
+            try:
+                out = subprocess.run(["ssh", "-G", *(["-p", h["port"]] if h["port"] else []), h["dest"]],
+                                     capture_output=True, text=True, timeout=2).stdout
+            except (OSError, subprocess.TimeoutExpired):
+                out = ""
+            cfg = {}
+            for ln in out.splitlines():
+                k, _, v = ln.partition(" ")
+                cfg.setdefault(k, []).append(v)
+            host = (cfg.get("hostname") or [h["dest"].split("@")[-1]])[0]
+            try:
+                ip = socket.getaddrinfo(host, None, type=socket.SOCK_STREAM)[0][4][0]
+            except (OSError, UnicodeError):
+                ip = ""
+            GLib.idle_add(done, cfg, host, ip)
+
+        def done(cfg, host, ip):
+            if token != self.pv_token:
+                return False
+            keys = [k for k in cfg.get("identityfile", []) if os.path.isfile(os.path.expanduser(k))]
+            jump = [j for j in cfg.get("proxyjump", []) if j != "none"]
+            rows = [("Host", host + (f"  ({ip})" if ip and ip != host else "")),
+                    ("User", (cfg.get("user") or [""])[0]),
+                    ("Port", "" if (cfg.get("port") or ["22"])[0] == "22" else cfg["port"][0]),
+                    ("Key" if h["haskey"] else "Tries", ", ".join(tilde(os.path.expanduser(k)) for k in keys[:2])),
+                    ("Through", ", ".join(jump)),
+                    ("Forwards", "\n".join(f.replace(" ", " → ", 1) for f in cfg.get("localforward", [])))]
+            for n, (key, val) in enumerate((k, v) for k, v in rows if v):
+                a = Gtk.Label(label=key, xalign=0, yalign=0)
+                a.add_css_class("pv-cap")
+                b = Gtk.Label(label=val, xalign=0, hexpand=True, wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR,
+                              max_width_chars=1)
+                b.add_css_class("pv-sub")
+                grid.attach(a, 0, n, 1, 1)
+                grid.attach(b, 1, n, 1, 1)
+            return False
+        threading.Thread(target=work, daemon=True).start()
+
     def preview_project(self, r, token):
-        path, t, branch, changed = r.data
-        self.pv_glyph(G["repo"])
-        self.pv(os.path.basename(path), "pv-title")
-        self.pv(" · ".join(x for x in (branch, f"{changed} changed" if changed else "clean") if x), "pv-sub")
-        self.pv(tilde(path), "pv-cap", ellipsize=Pango.EllipsizeMode.START)
+        p = r.data
+        self.pv_glyph(G.get(p.icon, G["repo"]))
+        self.pv(p.name, "pv-title")
+        if p.stack:
+            self.pv(" · ".join(p.stack), "pv-sub")
+        sync = ("local only" if p.ahead is None and p.branch != "detached" else
+                " · ".join(x for x in (f"{p.ahead} to push" if p.ahead else "", f"{p.behind} to pull" if p.behind else "")
+                           if x) or "up to date")
+        self.pv(" · ".join((f"on {p.branch}", f"{p.changed} changed" if p.changed else "clean", sync)), "pv-sub")
+        self.pv(tilde(p.shown_path), "pv-cap", ellipsize=Pango.EllipsizeMode.START)
         holder = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
         self.content.append(holder)
 
         def work():
             def git(*a):
                 try:
-                    return subprocess.run(["git", "-C", path, *a], capture_output=True, text=True, timeout=2,
+                    return subprocess.run(["git", "-C", p.path, *a], capture_output=True, text=True, timeout=2,
                                           env={**os.environ, "GIT_OPTIONAL_LOCKS": "0"}).stdout.rstrip()
                 except (OSError, subprocess.TimeoutExpired):
                     return ""
             last = git("log", "-1", "--format=%s%n%cr")
+            url = git("remote", "get-url", "origin")         # git@host:owner/repo.git -> host/owner/repo
+            remote = re.sub(r"^(\w+://)?([^@/]+@)?", "", url).replace(":", "/", 1).removesuffix(".git") if url else ""
             files = git("status", "--porcelain").splitlines()[:6]
             readme = ""
             for name in ("README.md", "README", "readme.md"):
                 try:
-                    text = open(os.path.join(path, name), errors="replace").read(1500).splitlines()
-                    readme = "\n".join([ln for ln in text if ln.strip() and not ln.startswith(("[!", "<", "!["))][:4])
+                    text = open(os.path.join(p.path, name), errors="replace").read(1500).splitlines()
+                    readme = "\n".join([re.sub(r"\*\*|__|`", "", ln.lstrip("# ")) for ln in text   # plain text
+                                        if ln.strip() and not ln.startswith(("[!", "<", "!["))][:4])
                     break
                 except OSError:
                     pass
-            GLib.idle_add(done, last, files, readme)
+            GLib.idle_add(done, last, remote, files, readme)
 
-        def done(last, files, readme):
+        def done(last, remote, files, readme):
             if token != self.pv_token:
                 return False
             def lab(text, css):
@@ -206,6 +264,8 @@ class PreviewMixin:
                               max_width_chars=1)
                 x.add_css_class(css)
                 holder.append(x)
+            if remote:
+                lab(remote, "pv-cap")
             if last:
                 msg, _, when = last.partition("\n")
                 lab(f"Last commit {when}: {msg}", "pv-sub")

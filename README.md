@@ -26,8 +26,8 @@ one to show itself.
   | `?` | ask Claude (hands the question to an Ask Claude card, if you have one) |
   | `@yt`, `@gh`, `@w`, `@maps`, `@r`, `@aw`, `@aur` | search that site (add your own in the config) |
   | `@ ` | web only: DuckDuckGo's answer and suggestions |
-  | `#` | your git projects under `~/dev` (Enter opens the editor, Ctrl+Enter a terminal) |
-  | `ssh ` | your SSH hosts with a reachable dot; connect, open files, forward a port, or type `user@host` |
+  | `#` | your git projects under `~/dev`, each with an icon for what it's built with (Python, React, Rust…), its branch, commits to push or pull and changed files; type a name, a folder or a stack ("react") — Enter opens the editor, Ctrl+Enter a terminal |
+  | `ssh ` | your SSH hosts with a reachable dot and tags for an open session, an unusual port or a jump host; Enter connects (or switches to the window already logged in there), Ctrl+Enter opens its files; Tab: open it in your editor over SSH, forward a port, save a host from your history to `~/.ssh/config` or forget it; or type `user@host` |
 
 - **Preview pane.** Images, a video frame, a PDF's first page, text and code, a folder's contents.
   Shift+Space makes it big.

@@ -20,12 +20,12 @@ PUBKEY = f"{HOME}/.ssh/id_ed25519.pub"
 
 
 def config_hosts():
-    """[(alias, user@hostname, logs in with a key)] from ~/.ssh/config."""
-    out, names, user, hn, key = [], [], "", "", False
+    """[(alias, user@hostname, logs in with a key, port or "")] from ~/.ssh/config."""
+    out, names, user, hn, key, port = [], [], "", "", False, ""
 
     def flush():
         for n in names:
-            out.append((n, (user + "@" if user else "") + (hn or n), key))
+            out.append((n, (user + "@" if user else "") + (hn or n), key, port))
     try:
         lines = open(f"{HOME}/.ssh/config").read().splitlines()
     except OSError:
@@ -38,13 +38,15 @@ def config_hosts():
         if k in ("host", "match"):
             flush()
             names = [n for n in f[1:] if k == "host" and not re.search(r"[*?!]", n)]
-            user, hn, key = "", "", False
+            user, hn, key, port = "", "", False, ""
         elif k == "hostname" and len(f) > 1:
             hn = f[1]
         elif k == "user" and len(f) > 1:
             user = f[1]
         elif k == "identityfile":
             key = True
+        elif k == "port" and len(f) > 1:
+            port = "" if f[1] == "22" else f[1]
     flush()
     return out
 
@@ -98,12 +100,13 @@ def history():
     return out
 
 
-_cache = {"stamp": None, "hosts": []}
+_cache = {"stamp": None, "hosts": [], "alias": {}}
 
 
 def hosts():
     """Saved hosts first, then the 20 most recent others; each group most recently used first.
-    [{key, dest, port, label, saved, detail, haskey, when}]. Worked out again only when
+    [{key, dest, port, label, saved, detail, haskey, when, count (connections in the history)}].
+    Worked out again only when
     ~/.ssh/config, the history or fish's history changed (fish's is big)."""
     stamp = []
     for f in (f"{HOME}/.ssh/config", RECENT, f"{HOME}/.local/share/fish/fish_history"):
@@ -116,27 +119,35 @@ def hosts():
     return [dict(h) for h in _cache["hosts"]]
 
 
+def key_for(dest, port):
+    """The key of the host a connection to dest[:port] is: a saved alias when it's one."""
+    alias = _cache["alias"].get(f"{dest}|{port}")
+    return f"{alias}|" if alias else f"{dest}|{port}"
+
+
 def _hosts():
     by, alias_for = {}, {}
-    for alias, uh, key in config_hosts():
+    _cache["alias"] = alias_for
+    for alias, uh, key, cport in config_hosts():
         k = f"{alias}|"
         by.setdefault(k, dict(key=k, dest=alias, port="", label=alias, saved=True, detail=uh, haskey=key, when=0))
-        alias_for[alias] = alias
-        alias_for[uh.split("@")[-1]] = alias
-        alias_for[uh] = alias
+        alias_for[f"{alias}|"] = alias                 # dest|port -> the saved host it is
+        alias_for[f"{uh.split('@')[-1]}|{cport}"] = alias
+        alias_for[f"{uh}|{cport}"] = alias
         if "@" in uh:                                   # "ssh me@alias" is the saved host too
-            alias_for[uh.split("@")[0] + "@" + alias] = alias
+            alias_for[uh.split("@")[0] + "@" + alias + "|"] = alias
     for when, cmd in history():
         p = parse(cmd)
         if not p:
             continue
         d, port = p
-        if not port and d in alias_for:
-            d = alias_for[d]
+        if f"{d}|{port}" in alias_for:
+            d, port = alias_for[f"{d}|{port}"], ""
         k = f"{d}|{port}"
         h = by.setdefault(k, dict(key=k, dest=d, port=port, label=f"{d}:{port}" if port else d, saved=False,
                                   detail="", haskey=False, when=0))
         h["when"] = max(h["when"], when)
+        h["count"] = h.get("count", 0) + 1
     saved = sorted((h for h in by.values() if h["saved"]), key=lambda h: -h["when"])
     other = sorted((h for h in by.values() if not h["saved"]), key=lambda h: -h["when"])[:20]
     return saved + other
@@ -210,3 +221,96 @@ def remember(dest, port):
     os.makedirs(os.path.dirname(RECENT), exist_ok=True)
     with open(RECENT, "a") as f:
         f.write(f"{int(time.time())}\tssh {'-p ' + port + ' ' if port else ''}{dest}\n")
+
+
+def short(host):
+    """How a host reads in a list: box.tail1234.ts.net -> box, printer.local -> printer."""
+    return re.sub(r"\.(tail[0-9a-f]+\.ts\.net|local|lan|home)$", "", host)
+
+
+def sessions():
+    """{host key: [pid]} of the ssh logins open now (not port forwards or other ssh -N / -f)."""
+    out = {}
+    for pid in os.listdir("/proc"):
+        if not pid.isdigit():
+            continue
+        try:
+            with open(f"/proc/{pid}/comm") as f:
+                if f.read().strip() != "ssh":
+                    continue
+            argv = open(f"/proc/{pid}/cmdline", "rb").read().decode(errors="replace").split("\0")[:-1]
+        except OSError:
+            continue
+        i = next((n for n, a in enumerate(argv) if os.path.basename(a) == "ssh"), None)
+        if i is None or _no_login(argv[i + 1:]):
+            continue
+        p = parse(shlex.join(argv[i:]))
+        if p:
+            out.setdefault(key_for(*p), []).append(int(pid))
+    return out
+
+
+def _no_login(args):
+    """ssh's options (before the host) ask for no shell: -N, -f (port forwards), -W (a jump), -T or -s
+    (no terminal: git, editors' and apps' remote helpers)."""
+    i = 0
+    while i < len(args) and args[i].startswith("-"):
+        a = args[i]
+        if a == "--":
+            break
+        if re.fullmatch(r"-[bcDEeFIiJLlmOoQRSWw]", a):
+            if a == "-W":
+                return True
+            i += 2
+            continue
+        if not a.startswith("-o") and re.fullmatch(r"-[A-Za-z]*[NfWTs][A-Za-z]*", a):
+            return True
+        i += 1
+    return False
+
+
+def save(h, alias):
+    """Adds h (a host from the history) to ~/.ssh/config as `alias`; returns the line its Host is on."""
+    user, _, host = h["dest"].rpartition("@")
+    block = [f"Host {alias}", f"    HostName {host}"] + ([f"    User {user}"] if user else []) + \
+        ([f"    Port {h['port']}"] if h["port"] else [])
+    path = f"{HOME}/.ssh/config"
+    try:
+        text = open(path).read()
+    except OSError:
+        text = ""
+    os.makedirs(os.path.dirname(path), mode=0o700, exist_ok=True)
+    lead = ("" if not text or text.endswith("\n\n") else "\n" if text.endswith("\n") else "\n\n")
+    with open(path, "a") as f:
+        f.write(lead + "\n".join(block) + "\n")
+    os.chmod(path, 0o600)
+    return (text + lead).count("\n") + 1
+
+
+def suggest_alias(h):
+    """A name for a history host: its short name, or the IP's last part ("box-112")."""
+    user, _, host = h["dest"].rpartition("@")
+    name = short(host) if not re.fullmatch(r"[0-9.]+", host) else "box-" + host.split(".")[-1]
+    taken = {a for a, *_ in config_hosts()}
+    alias, n = name, 2
+    while alias in taken:
+        alias, n = f"{name}-{n}", n + 1
+    return alias
+
+
+def forget(h):
+    """Takes a history host out of the history: Spotlight's own and fish's."""
+    try:
+        lines = open(RECENT).read().splitlines(keepends=True)
+        keep = [ln for ln in lines if not ((p := parse(ln.rstrip("\n").partition("\t")[2])) and key_for(*p) == h["key"])]
+        if len(keep) != len(lines):
+            with open(RECENT + ".tmp", "w") as f:
+                f.writelines(keep)
+            os.replace(RECENT + ".tmp", RECENT)
+    except OSError:
+        pass
+    cmds = {cmd for _, cmd in history() if (p := parse(cmd)) and key_for(*p) == h["key"]}
+    for cmd in cmds:                              # fish keeps its history file in step itself
+        subprocess.run(["fish", "-c", "history delete --exact --case-sensitive -- $argv[1]", cmd],
+                       capture_output=True, timeout=5)
+    _cache["stamp"] = None

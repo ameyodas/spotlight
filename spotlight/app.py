@@ -15,7 +15,7 @@ import ssh_hosts
 from apps_lib import count_launch, exec_argv, hypr_exec, read_history
 from theme_css import LayerCard, Theme, key_hints, popover_menu
 from actions import palette
-from config import (HAS_ASK, ASK_CLAUDE, ASK_FILE, BODY_H, DDG_SEARCH, EDITOR, EDITOR_NAME, FILE_MANAGER, FILE_MANAGER_NAME, HOME, IDLE_CLOSE, PANE_W, PREVIEW,
+from config import (HAS_ASK, REMOTE_EDITOR, ASK_CLAUDE, ASK_FILE, BODY_H, DDG_SEARCH, EDITOR, EDITOR_NAME, FILE_MANAGER, FILE_MANAGER_NAME, HOME, IDLE_CLOSE, PANE_W, PREVIEW,
     SITES, SOCK, STATE, WIDTH)
 from common import G, R, copy, hypr, load_json, notify, run, save_json, tilde
 from style import CSS
@@ -35,6 +35,7 @@ class Spotlight(SearchMixin, RemoteMixin, PreviewMixin, FilesMixin, Gtk.Applicat
         self.chip = None                      # a mode: "projects" / "ssh" (CHIPS)
         self.projects, self.projects_at = [], 0.0
         self.hosts, self.host_on, self.hosts_at = [], {}, 0.0
+        self.ssh_live = {}                    # host key -> pids of the ssh logins open to it
         self.fwd = None                       # a port forward being set up: {"host", "l", "r"}
         self.results, self.rows = [], []
         self.windows = {}                     # lower-case window class -> [client]
@@ -296,16 +297,24 @@ class Spotlight(SearchMixin, RemoteMixin, PreviewMixin, FilesMixin, Gtk.Applicat
             g.add_css_class("glyph")
             box.append(g)
         t = Gtk.Label(label=r.title, xalign=0, hexpand=True, ellipsize=Pango.EllipsizeMode.END)
+        if r.pre:
+            t.set_markup(f'<span alpha="45%">{GLib.markup_escape_text(r.pre)}</span>{GLib.markup_escape_text(r.title)}')
         t.add_css_class("title")
         box.append(t)
+        for glyph, text, css in r.tags:                 # a project: its branch, commits to push, changes
+            tag = Gtk.Box(spacing=3, valign=Gtk.Align.CENTER)
+            tag.add_css_class("tag")
+            if css:
+                tag.add_css_class(css)
+            if glyph:
+                tag.append(Gtk.Label(label=glyph, css_classes=["tag-glyph"]))
+            if text:                                    # a branch's end says more: …forge-debloat
+                tag.append(Gtk.Label(label=text, ellipsize=Pango.EllipsizeMode.START, max_width_chars=16))
+            box.append(tag)
         if r.meta:
             m = Gtk.Label(label=r.meta, ellipsize=Pango.EllipsizeMode.START, max_width_chars=22)
             m.add_css_class("meta")
             box.append(m)
-        if r.kind == "project" and r.data[3]:
-            c = Gtk.Label(label=f"{r.data[3]} changed")
-            c.add_css_class("changed")
-            box.append(c)
         if r.dot is not None:
             d = Gtk.Label(label="●", tooltip_text="reachable" if r.dot else "not reachable")
             d.add_css_class("dot")
@@ -372,13 +381,17 @@ class Spotlight(SearchMixin, RemoteMixin, PreviewMixin, FilesMixin, Gtk.Applicat
             return
         k = r.kind
         if k == "project":
-            path = r.data[0]
+            path = r.data.path
             if alt:
                 hypr_exec(["kitty", "--directory", path, "--title", os.path.basename(path)])
             else:
                 hypr_exec([EDITOR, path])
         elif k == "host":
-            self.ssh_files(r.data) if alt else self.ssh_connect(r.data)
+            win = None if alt else self.ssh_window(r.data)
+            if win:                                         # already logged in there: that window
+                hypr(f'hl.dsp.focus({{ window = "address:{win["address"]}" }})')
+            else:
+                self.ssh_files(r.data) if alt else self.ssh_connect(r.data)
         elif k == "forward":
             return self.stop_forward(r.data)
         elif k == "fwdgo":
@@ -509,7 +522,7 @@ class Spotlight(SearchMixin, RemoteMixin, PreviewMixin, FilesMixin, Gtk.Applicat
         e = []
         k = r.kind
         if k == "project":
-            path, name = r.data[0], os.path.basename(r.data[0])
+            path, name = r.data.path, r.data.name
             e.append((G["code"], f"Open in {EDITOR_NAME}", lambda: self.activate(row), "Enter"))
             e.append((G["terminal"], "Open a terminal here", lambda: self.activate(row, alt=True), "Ctrl+Enter"))
             e.append((G["code"], f"{EDITOR_NAME} and a terminal",
@@ -520,8 +533,17 @@ class Spotlight(SearchMixin, RemoteMixin, PreviewMixin, FilesMixin, Gtk.Applicat
         elif k == "host":
             h = r.data
             cmd = "ssh " + " ".join(self.ssh_args(h))
-            e.append((G["terminal"], "Connect", lambda: self.activate(row), "Enter"))
+            if self.ssh_live.get(h["key"]) and self.ssh_window(h):
+                e.append((G["window"], "Switch to it", lambda: self.activate(row), "Enter"))
+                e.append((G["terminal"], "New session", lambda: (self.ssh_connect(h), self.remember(r), self.close())))
+            else:
+                e.append((G["terminal"], "Connect", lambda: self.activate(row), "Enter"))
             e.append((G["folder"], "Browse files", lambda: self.activate(row, alt=True), "Ctrl+Enter"))
+            if REMOTE_EDITOR and (h["saved"] or not h["port"]):
+                e.append((G["code"], f"Open in {EDITOR_NAME} (remote)",
+                          lambda: (self.ssh_remote_editor(h), self.remember(r), self.close())))
+            if not h["saved"] and h["when"]:              # from the history
+                e.append((G["save"], "Save to SSH config", lambda: (self.ssh_save(h), self.close())))
             e.append((G["fwd"], "Forward a port…", lambda: self.ask_forward(h)))
             if not h["haskey"]:
                 e.append((G["key"], "Install my key",
@@ -530,6 +552,8 @@ class Spotlight(SearchMixin, RemoteMixin, PreviewMixin, FilesMixin, Gtk.Applicat
             e.append((G["copy"], "Copy ssh command", lambda: (copy(cmd, "the command"), self.close())))
             if h["saved"]:
                 e.append((G["edit"], "Edit in SSH config", lambda: (self.edit_ssh_config(h["dest"]), self.close())))
+            elif h["when"]:
+                e.append((G["trash"], "Forget", lambda: self.ssh_forget(h), "", True))
         elif k == "forward":
             e.append((G["x"], "Stop it", lambda: self.activate(row), "Enter", True))
         elif k == "app":
@@ -596,7 +620,7 @@ class Spotlight(SearchMixin, RemoteMixin, PreviewMixin, FilesMixin, Gtk.Applicat
         elif k == "ask" and r.data:
             e.append((G["ask"], "Ask Claude", lambda: self.activate(row), "Enter"))
         if not self.entry.get_text().strip() and any(x["key"] == r.key for x in self.state["recent"]):
-            e.append((G["x"], "Remove from Recent", lambda: self.forget(r.key), "Delete"))
+            e.append((G["x"], "Remove from Recent", lambda: self.forget(r.key), "Delete", True))
         return e
 
     def forget(self, key):

@@ -67,6 +67,8 @@ _NAMES = {"code": "VS Code", "codium": "VSCodium", "zed": "Zed", "windsurf": "Wi
           "subl": "Sublime Text", "xdg-open": "the default app", "dolphin": "Dolphin", "nautilus": "Files",
           "thunar": "Thunar", "nemo": "Nemo"}
 EDITOR_NAME = _NAMES.get(os.path.basename(EDITOR), os.path.basename(EDITOR).capitalize())
+# VS Code and its forks open SSH hosts themselves (ssh-remote+host)
+REMOTE_EDITOR = os.path.basename(EDITOR) in ("code", "code-oss", "codium", "vscodium", "windsurf", "cursor")
 FILE_MANAGER_NAME = _NAMES.get(os.path.basename(FILE_MANAGER), os.path.basename(FILE_MANAGER).capitalize())
 
 # the files search: these folders in your home, this many levels deep
@@ -74,7 +76,8 @@ FILE_DIRS = [d for d in _opt(_files, "dirs", ["Desktop", "Documents", "Downloads
                                                  "Music", "dev"]) if isinstance(d, str)]
 FILE_DEPTH = max(1, _opt(_files, "depth", 4))
 FILE_WATCH = _opt(_files, "watch", True)        # re-index as soon as something changes there
-PROJECTS_ROOT = os.path.realpath(_path(_opt(_projects, "root", "~/dev")))
+PROJECTS_SHOWN = _path(_opt(_projects, "root", "~/dev")).rstrip("/")   # as you'd write it (~/dev, not its link target)
+PROJECTS_ROOT = os.path.realpath(PROJECTS_SHOWN)
 
 # where your desktop's own pieces are (see the README); the environment variables win. The
 # defaults are the dotfiles' desk/ folder (~/.local/share/desk), else where they were before it.
