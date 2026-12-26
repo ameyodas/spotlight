@@ -65,7 +65,10 @@ class Spotlight(SearchMixin, RemoteMixin, PreviewMixin, FilesMixin, Gtk.Applicat
         self.load_actions()
         self.load_files()
         threading.Thread(target=self.scan_files, daemon=True).start()
-        Gio.AppInfoMonitor.get().connect("changed", lambda *_: self.reload_apps())
+        # newly installed / removed apps. Keep the monitor: GIO frees it (and its signal stops)
+        # once nothing holds it, so a bare Gio.AppInfoMonitor.get().connect() never fired.
+        self.app_monitor = Gio.AppInfoMonitor.get()
+        self.app_monitor.connect("changed", lambda *_: self.reload_apps())
         if PREVIEW is not None:
             self.win.set_default_size(WIDTH, BODY_H + 120)
             self.win.add_css_class("layer-card")
