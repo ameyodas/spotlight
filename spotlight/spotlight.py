@@ -8,7 +8,7 @@ One list, ranked together (what you pick often and lately rises; typos and initi
 "vsc" finds Visual Studio Code). An app that's already open says "Switch to". Prefixes:
 
   =   calculator: 12*7, 5 ft to cm, 20 usd to inr, 30 °C to °F, x+2=5 (qalc); Enter copies
-  >   actions: the command palette (palette.py in the dotfiles): toggles, every bind, actions
+  >   actions: the command palette (palette.py in Steppe): toggles, every bind, actions
   !   run a shell command in a floating terminal
   ~ / a path: browse folders, Tab completes
   ?   ask Claude (hands the question to the Ask Claude card)

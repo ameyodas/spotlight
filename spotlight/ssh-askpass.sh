@@ -4,9 +4,10 @@
 #  - The password typed in Spotlight is handed over once: it sits in a 0600 file in $XDG_RUNTIME_DIR
 #    (path in $SSH_MENU_PW) and is deleted as soon as it's read. Nothing is ever stored.
 #  - Any further prompt (wrong password, key passphrase, unknown host key) pops up a rofi box instead:
-#    the dotfiles' styled menus (desk/lib/menu-lib.sh, or $SPOTLIGHT_MENU_LIB), else plain rofi.
-LIB="${SPOTLIGHT_MENU_LIB:-$HOME/.local/share/desk/lib/menu-lib.sh}"
-[ -r "$LIB" ] || LIB="$HOME/.config/rofi/scripts/menu-lib.sh"   # before the dotfiles had desk/
+#    Steppe's styled menus (lib/menu-lib.sh, or $SPOTLIGHT_MENU_LIB), else plain rofi.
+LIB="${SPOTLIGHT_MENU_LIB:-$HOME/.local/share/steppe/lib/menu-lib.sh}"
+[ -r "$LIB" ] || LIB="$HOME/.local/share/desk/lib/menu-lib.sh"      # its name until v3.17
+[ -r "$LIB" ] || LIB="$HOME/.config/rofi/scripts/menu-lib.sh"      # and where it was before that
 if [ -f "$LIB" ]; then
     source "$LIB"
 else

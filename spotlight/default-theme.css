@@ -1,5 +1,5 @@
-/* Spotlight's look when your desktop has no shared theme (~/.cache/theme/gtk4.css, which the
-   dotfiles write from the wallpaper). The glass is fairly solid so the card reads without a blur
+/* Spotlight's look when your desktop has no shared theme (~/.cache/theme/gtk4.css, which
+   Steppe writes from the wallpaper). The glass is fairly solid so the card reads without a blur
    rule; with one (README: Hyprland rules) you can make it clearer: copy this file there and edit. */
 @define-color bg #0a0d10;
 @define-color fg #f5f4f2;

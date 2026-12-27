@@ -20,7 +20,7 @@ one to show itself.
   | Type | Mode |
   |---|---|
   | `=` | calculator: `12*7`, `5 ft to cm`, `20 usd to inr`, `x+2=5` (qalc); Enter copies |
-  | `>` | actions: the command palette, if your dotfiles have one (see below) |
+  | `>` | actions: the command palette, if your desktop has one (see below) |
   | `!` | run a shell command in a floating terminal |
   | `~` or `/` | browse folders; Tab completes |
   | `?` | ask Claude (hands the question to an Ask Claude card, if you have one) |
@@ -115,19 +115,19 @@ aur = false                    # drop one
 
 Restart it after a change: `systemctl --user restart spotlight`.
 
-## With the dotfiles
+## With Steppe
 
-It works on its own, and picks these up from [ameyodas/dotfiles](https://github.com/ameyodas/dotfiles)
+It works on its own, and picks these up from [Steppe](https://github.com/ameyodas/steppe), the desktop it was made for,
 when they're there:
 
 | What | Where it looks | Without it |
 |---|---|---|
-| The shared card look (wallpaper colours, sizes) | `~/.cache/theme/gtk4.css`, and `theme_css.py` in `theme_dir` (`~/.local/share/desk/lib`) | `default-theme.css` here |
-| Actions (`>`, Settings…, the cat's list) | `actions` = `~/.local/share/desk/menus/palette.py` | no `>` mode |
-| Ask Claude (`?`, Shift+Enter on the web row) | `ask-claude.service`, `ask_claude` = `~/.local/share/desk/apps/ask-claude.py` | no `?` mode |
-| Styled SSH prompts | `~/.local/share/desk/lib/menu-lib.sh` (or `$SPOTLIGHT_MENU_LIB`) | plain rofi |
+| The shared card look (wallpaper colours, sizes) | `~/.cache/theme/gtk4.css`, and `theme_css.py` in `theme_dir` (`~/.local/share/steppe/lib`) | `default-theme.css` here |
+| Actions (`>`, Settings…, the cat's list) | `actions` = `~/.local/share/steppe/menus/palette.py` | no `>` mode |
+| Ask Claude (`?`, Shift+Enter on the web row) | `ask-claude.service`, `ask_claude` = `~/.local/share/steppe/apps/ask-claude.py` | no `?` mode |
+| Styled SSH prompts | `~/.local/share/steppe/lib/menu-lib.sh` (or `$SPOTLIGHT_MENU_LIB`) | plain rofi |
 
-The dotfiles' `setup.sh` clones this repo and runs `install.sh`.
+Steppe's `setup.sh` clones this repo and runs `install.sh`.
 
 ## Code
 

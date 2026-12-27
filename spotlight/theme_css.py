@@ -1,6 +1,6 @@
-"""Spotlight's copy of the dotfiles' shared look for GTK 4 widgets, used when the dotfiles aren't
+"""Spotlight's copy of Steppe's shared look for GTK 4 widgets, used when Steppe isn't
 there. The colours (@glass, @fg...), sizes (var(--r-panel)...) and the .card and menu styles come
-from ~/.cache/theme/gtk4.css (the dotfiles write it from the wallpaper), else from
+from ~/.cache/theme/gtk4.css (Steppe writes it from the wallpaper), else from
 default-theme.css next to this file.
 
     from theme_css import Theme

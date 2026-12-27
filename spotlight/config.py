@@ -80,17 +80,18 @@ PROJECTS_SHOWN = _path(_opt(_projects, "root", "~/dev")).rstrip("/")   # as you'
 PROJECTS_ROOT = os.path.realpath(PROJECTS_SHOWN)
 
 # where your desktop's own pieces are (see the README); the environment variables win. The
-# defaults are the dotfiles' desk/ folder (~/.local/share/desk), else where they were before it.
-DESK = os.path.expanduser("~/.local/share/desk")
+# defaults are Steppe's folder (~/.local/share/steppe; desk is its old name), else where they were before it.
+STEPPE = next((d for d in map(os.path.expanduser, ("~/.local/share/steppe", "~/.local/share/desk")) if os.path.isdir(d)),
+              os.path.expanduser("~/.local/share/steppe"))
 
 
 def _found(new, old):
     return new if os.path.exists(os.path.expanduser(new)) or not os.path.exists(os.path.expanduser(old)) else old
 
 
-THEME_DIR = os.environ.get("SPOTLIGHT_THEME_DIR") or _path(_opt(_conf, "theme_dir", _found(f"{DESK}/lib", "~/.config/hypr/scripts")))
-ACTIONS = os.environ.get("SPOTLIGHT_ACTIONS") or _path(_opt(_conf, "actions", _found(f"{DESK}/menus/palette.py", "~/.config/rofi/scripts/palette.py")))
-ASK_CLAUDE = _path(_opt(_conf, "ask_claude", _found(f"{DESK}/apps/ask-claude.py", "~/.config/hypr/scripts/ask-claude.py")))
+THEME_DIR = os.environ.get("SPOTLIGHT_THEME_DIR") or _path(_opt(_conf, "theme_dir", _found(f"{STEPPE}/lib", "~/.config/hypr/scripts")))
+ACTIONS = os.environ.get("SPOTLIGHT_ACTIONS") or _path(_opt(_conf, "actions", _found(f"{STEPPE}/menus/palette.py", "~/.config/rofi/scripts/palette.py")))
+ASK_CLAUDE = _path(_opt(_conf, "ask_claude", _found(f"{STEPPE}/apps/ask-claude.py", "~/.config/hypr/scripts/ask-claude.py")))
 HAS_ASK = os.access(ASK_CLAUDE, os.X_OK)              # no Ask Claude: no "?" and no Shift+Enter
 
 STATE = f"{HOME}/.local/state/spotlight.json"            # pinned apps, recent picks and how often
