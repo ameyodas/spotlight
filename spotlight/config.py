@@ -80,9 +80,8 @@ PROJECTS_SHOWN = _path(_opt(_projects, "root", "~/dev")).rstrip("/")   # as you'
 PROJECTS_ROOT = os.path.realpath(PROJECTS_SHOWN)
 
 # where your desktop's own pieces are (see the README); the environment variables win. The
-# defaults are Steppe's folder (~/.local/share/steppe; desk is its old name), else where they were before it.
-STEPPE = next((d for d in map(os.path.expanduser, ("~/.local/share/steppe", "~/.local/share/desk")) if os.path.isdir(d)),
-              os.path.expanduser("~/.local/share/steppe"))
+# defaults are Steppe's folder, else where they were before it had one.
+STEPPE = os.path.expanduser("~/.local/share/steppe")
 
 
 def _found(new, old):

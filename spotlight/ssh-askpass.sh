@@ -6,8 +6,7 @@
 #  - Any further prompt (wrong password, key passphrase, unknown host key) pops up a rofi box instead:
 #    Steppe's styled menus (lib/menu-lib.sh, or $SPOTLIGHT_MENU_LIB), else plain rofi.
 LIB="${SPOTLIGHT_MENU_LIB:-$HOME/.local/share/steppe/lib/menu-lib.sh}"
-[ -r "$LIB" ] || LIB="$HOME/.local/share/desk/lib/menu-lib.sh"      # its name until v3.17
-[ -r "$LIB" ] || LIB="$HOME/.config/rofi/scripts/menu-lib.sh"      # and where it was before that
+[ -r "$LIB" ] || LIB="$HOME/.config/rofi/scripts/menu-lib.sh"      # where it was before Steppe
 if [ -f "$LIB" ]; then
     source "$LIB"
 else
